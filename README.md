@@ -22,10 +22,6 @@ cd ../cbs_to_map_explorer
 uv run clean.py
 ```
 
-The older `scripts/preprocess_map_data.py` script is retained for the interim
-wide-profile fixtures and tests, but the real CBS export pipeline lives in
-`../cbs_to_map_explorer`.
-
 ## Upstream Map Explorer
 
 [![Project Status: Active – The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
@@ -115,26 +111,35 @@ Use this mode when you have a separate data file (e.g., CSV or parquet file) tha
 {
   "kind": "geojson-datafile",
   "mapDescription": {
-    "title": "Historical disease mention rates",
-    "description": "This map contains data gathered via Delpher and processed by the ODISSEI SoDa team. Each municipality gets a \"mention rate\" assigned, which is a proxy for the actual disease pressure in this region. See <a href=\"https://github.com/sodascience/disease_database\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"underline\"> https://github.com/sodascience/disease_database</a>."
+    "title": "Wijk-level vaccination profile groups",
+    "description": "Explore estimated vaccination profile group shares across Dutch wijken."
   },
-  "categoryColumns": ["year", "month", "disease"],
-  "valueColumn": "mention_rate",
-  "idColumnGeojson": "cbscode",
-  "idColumnDataFile": "cbscode",
-  "dataFileName": "disease_database_v1.2.parquet",
-  "geojsonFileName": "nl1869.geojson",
-  "legendTitle": "Mention Rate",
+  "categoryColumns": ["profile", "gender", "age_group_3cats"],
+  "categoryLabels": {
+    "profile": "Mapped profile group",
+    "gender": "Gender",
+    "age_group_3cats": "Age group"
+  },
+  "categoryOptionLabels": {
+    "gender": { "All": "All", "Female": "Female", "Male": "Male" }
+  },
+  "valueColumn": "value",
+  "idColumnGeojson": "statcode",
+  "idColumnDataFile": "statcode",
+  "dataFileName": "wijk_2025_data.parquet",
+  "geojsonFileName": "wijk_2025.geojson",
+  "legendTitle": "Estimated share of residents (%)",
   "mapColorConfig": {
     "minValue": 0,
-    "maxValue": 0.4,
-    "colorScheme": "magma",
-    "dynamic": false
+    "maxValue": 100,
+    "numBins": 7,
+    "colorScheme": "coolwarm",
+    "dynamic": true
   },
   "filter": {
-    "year": "1918",
-    "month": "10",
-    "disease": "influenza"
+    "profile": "1",
+    "gender": "All",
+    "age_group_3cats": "All"
   }
 }
 ```
