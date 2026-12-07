@@ -16,9 +16,9 @@
       "value_min": 0.3756574004507889,
       "value_max": 62.5,
       "values_above_100": 0,
-      "data_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/public/wijk_2025_data.parquet",
-      "geojson_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/public/wijk_2025.geojson",
-      "map_config_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/src/map-config/map-configs/01-wijk-profile-map.json",
+      "data_file": "wijk_2025_data.parquet",
+      "geojson_file": "wijk_2025.geojson",
+      "map_config_file": "01-wijk-profile-map.json",
       "data_file_bytes": 4149394,
       "geojson_file_bytes": 1466686
     },
@@ -36,9 +36,9 @@
       "value_min": 0.39893617021276595,
       "value_max": 56.30235729592831,
       "values_above_100": 0,
-      "data_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/public/gemeente_2025_data.parquet",
-      "geojson_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/public/gemeente_2025.geojson",
-      "map_config_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/src/map-config/map-configs/02-gemeente-profile-map.json",
+      "data_file": "gemeente_2025_data.parquet",
+      "geojson_file": "gemeente_2025.geojson",
+      "map_config_file": "02-gemeente-profile-map.json",
       "data_file_bytes": 920255,
       "geojson_file_bytes": 186612
     },
@@ -56,9 +56,9 @@
       "value_min": 1.1248114504693818,
       "value_max": 53.95944748965063,
       "values_above_100": 0,
-      "data_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/public/provincie_2025_data.parquet",
-      "geojson_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/public/provincie_2025.geojson",
-      "map_config_file": "/Users/garci061/code/DutchVaxProfiles/cbs_to_map_explorer/../map-explorer/src/map-config/map-configs/03-provincie-profile-map.json",
+      "data_file": "provincie_2025_data.parquet",
+      "geojson_file": "provincie_2025.geojson",
+      "map_config_file": "03-provincie-profile-map.json",
       "data_file_bytes": 43440,
       "geojson_file_bytes": 26993
     }
