@@ -323,6 +323,13 @@ function renderTiles() {
     // half a pixel of bleed, otherwise seams show between tiles
     .attr('width', size + 0.5)
     .attr('height', size + 0.5)
+    // Drop a tile that fails to load. Without this the browser paints its
+    // broken-image placeholder at full tile size, and if the service is
+    // unreachable the whole map is covered in them -- far worse than simply
+    // having no basemap.
+    .on('error', function (this: SVGImageElement) {
+      this.remove()
+    })
 }
 
 function createRegionDataMap(regionData: RegionData[]) {
