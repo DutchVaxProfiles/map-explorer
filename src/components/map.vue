@@ -21,6 +21,14 @@
       style="overflow: visible;"
     ></svg>
 
+    <!-- Required attribution for the PDOK/Kadaster basemap -->
+    <div
+      class="absolute bottom-0 right-0 bg-white/80 px-2 py-0.5 text-[10px] text-gray-700
+             pointer-events-none select-none"
+    >
+      Basemap &copy; Kadaster / PDOK (BRT Achtergrondkaart)
+    </div>
+
     <Button
       v-show="isZoomedRef"
       class="fixed bottom-4 right-4"
@@ -79,9 +87,26 @@ let svg: any = null
 let g: any = null
 let currentTransform: any = d3.zoomIdentity
 let paths: any = null
+let tileLayer: any = null
+let projection: any = null
 let tooltipLayer: any = null
 let centerDot: any = null
 let connectorLine: any = null
+
+// PDOK's official Dutch basemap (Kadaster BRT Achtergrondkaart). Public service,
+// no API key; "grijs" is the grey cartography. EPSG:3857 is Web Mercator, which
+// is what d3.geoMercator produces, so tiles line up with the projection.
+const TILE_URL =
+  'https://service.pdok.nl/kadaster/brt-achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png'
+const TILE_SIZE = 256
+const MAX_TILE_Z = 19
+// The choropleth has to let the basemap through, so every fill is translucent.
+// These two and TILE_FILTER are the dials for how present the basemap feels.
+const FILL_OPACITY = 0.82
+const DESELECTED_FILL_OPACITY = 0.1
+// BRT "grijs" is drawn very light so it can sit under anything. Under a
+// translucent choropleth it washes out, so push contrast back into it.
+const TILE_FILTER = 'brightness(0.9) contrast(1.5) saturate(0.8)'
 
 const FIXED_LINE_LENGTH = 50 // Fixed line length for tooltop (in pixels)
 const BASE_STROKE_WIDTH = 0.5
@@ -254,6 +279,59 @@ function showTooltip(element: any, d: any, regionId: any) {
   }
 }
 
+/**
+ * Position basemap tiles for the current pan/zoom.
+ *
+ * The region layer is zoomed with a CSS transform, which would just scale a
+ * raster and blur it. So tiles live outside that group and are re-laid out
+ * here on every zoom event, picking the tile pyramid level closest to the
+ * current scale. d3.geoMercator's world is 2*PI*scale pixels wide, which is
+ * what ties the projection to the tile grid.
+ */
+function renderTiles() {
+  if (!tileLayer || !projection || !svgRef.value) return
+
+  const { width, height } = svgRef.value.getBoundingClientRect()
+  const transform = currentTransform
+  const world = 2 * Math.PI * projection.scale() * transform.k
+  const z = Math.max(0, Math.min(MAX_TILE_Z, Math.round(Math.log2(world / TILE_SIZE))))
+  const count = Math.pow(2, z)
+  const size = world / count
+
+  const [translateX, translateY] = projection.translate()
+  const originX = translateX * transform.k + transform.x - world / 2
+  const originY = translateY * transform.k + transform.y - world / 2
+
+  const first = (origin: number) => Math.max(0, Math.floor(-origin / size))
+  const last = (origin: number, extent: number) =>
+    Math.min(count - 1, Math.floor((extent - origin) / size))
+
+  const tiles: any[] = []
+  for (let x = first(originX); x <= last(originX, width); x++) {
+    for (let y = first(originY); y <= last(originY, height); y++) {
+      tiles.push({ key: `${z}/${x}/${y}`, z, x, y })
+    }
+  }
+
+  tileLayer.selectAll('image')
+    .data(tiles, (d: any) => d.key)
+    .join('image')
+    .attr('href', (d: any) =>
+      TILE_URL.replace('{z}', d.z).replace('{x}', d.x).replace('{y}', d.y))
+    .attr('x', (d: any) => originX + d.x * size)
+    .attr('y', (d: any) => originY + d.y * size)
+    // half a pixel of bleed, otherwise seams show between tiles
+    .attr('width', size + 0.5)
+    .attr('height', size + 0.5)
+    // Drop a tile that fails to load. Without this the browser paints its
+    // broken-image placeholder at full tile size, and if the service is
+    // unreachable the whole map is covered in them -- far worse than simply
+    // having no basemap.
+    .on('error', function (this: SVGImageElement) {
+      this.remove()
+    })
+}
+
 function createRegionDataMap(regionData: RegionData[]) {
   const regionDataMap = new Map<string, any>()
   if (regionData) {
@@ -270,8 +348,8 @@ function updateOpacity() {
   const selectedLegendColor = props.selectedLegendColor
 
   function getOpacity(color: string) {
-    if (!selectedLegendColor) return 1
-    return selectedLegendColor === color ? 1 : 0.2
+    if (!selectedLegendColor) return FILL_OPACITY
+    return selectedLegendColor === color ? FILL_OPACITY : DESELECTED_FILL_OPACITY
   }
 
   paths.each(function(this: any, _d: any) {
@@ -300,6 +378,12 @@ function renderMap() {
 
   // Clear existing content
   svg.selectAll("*").remove()
+  // Tiles first so they paint behind the regions, and outside g so the zoom's
+  // CSS transform does not scale the raster.
+  tileLayer = svg.append('g')
+    .attr('class', 'basemap')
+    .style('pointer-events', 'none')
+    .style('filter', TILE_FILTER)
   g = svg.append('g')
 
   // Restore previous zoom state
@@ -332,8 +416,9 @@ function renderMap() {
     .attr('stroke', '#343434')
     .attr('stroke-width', 4)
 
-  const projection = d3.geoMercator().fitSize([width, height], geojsonData)
+  projection = d3.geoMercator().fitSize([width, height], geojsonData)
   const pathGenerator = d3.geoPath().projection(projection)
+  renderTiles()
 
   const mapColor = createMapColor(config, regionData)
 
@@ -344,8 +429,8 @@ function renderMap() {
 
   function getOpacity(color: string) {
     const selected = selectedLegendColor
-    if (!selected) return 1
-    return selected === color ? 1 : 0.2
+    if (!selected) return FILL_OPACITY
+    return selected === color ? FILL_OPACITY : DESELECTED_FILL_OPACITY
   }
 
   const correctedGeojson = rewind(geojsonData, true)
@@ -355,7 +440,8 @@ function renderMap() {
     .attr('d', pathGenerator)
     .attr('stroke', '#FFFFFF')
     .attr('stroke-width', responsiveStrokeWidth(BASE_STROKE_WIDTH))
-    .attr('fill', 'transparent');
+    .attr('fill', 'transparent')
+    .style('mix-blend-mode', 'multiply');
 
 // Setup zoom behavior
   zoomBehavior = d3.zoom()
@@ -381,6 +467,7 @@ function renderMap() {
       g.style('transform', `translate(${transform.x}px, ${transform.y}px) scale(${transform.k})`)
       g.style('transform-origin', '0 0')
       paths.attr('stroke-width', responsiveStrokeWidth(BASE_STROKE_WIDTH))
+      renderTiles()
       isZoomedRef.value = transform.k !== 1 || transform.x !== 0 || transform.y !== 0
     })
     .on('end', () => {
