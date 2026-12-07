@@ -101,8 +101,12 @@ const TILE_URL =
 const TILE_SIZE = 256
 const MAX_TILE_Z = 19
 // The choropleth has to let the basemap through, so every fill is translucent.
-const FILL_OPACITY = 0.62
-const DESELECTED_FILL_OPACITY = 0.12
+// These two and TILE_FILTER are the dials for how present the basemap feels.
+const FILL_OPACITY = 0.82
+const DESELECTED_FILL_OPACITY = 0.1
+// BRT "grijs" is drawn very light so it can sit under anything. Under a
+// translucent choropleth it washes out, so push contrast back into it.
+const TILE_FILTER = 'brightness(0.9) contrast(1.5) saturate(0.8)'
 
 const FIXED_LINE_LENGTH = 50 // Fixed line length for tooltop (in pixels)
 const BASE_STROKE_WIDTH = 0.5
@@ -369,7 +373,10 @@ function renderMap() {
   svg.selectAll("*").remove()
   // Tiles first so they paint behind the regions, and outside g so the zoom's
   // CSS transform does not scale the raster.
-  tileLayer = svg.append('g').attr('class', 'basemap').style('pointer-events', 'none')
+  tileLayer = svg.append('g')
+    .attr('class', 'basemap')
+    .style('pointer-events', 'none')
+    .style('filter', TILE_FILTER)
   g = svg.append('g')
 
   // Restore previous zoom state
@@ -424,9 +431,10 @@ function renderMap() {
     .data(correctedGeojson.features)
     .join('path')
     .attr('d', pathGenerator)
-    .attr('stroke', '#55606B')
+    .attr('stroke', '#FFFFFF')
     .attr('stroke-width', responsiveStrokeWidth(BASE_STROKE_WIDTH))
-    .attr('fill', 'transparent');
+    .attr('fill', 'transparent')
+    .style('mix-blend-mode', 'multiply');
 
 // Setup zoom behavior
   zoomBehavior = d3.zoom()

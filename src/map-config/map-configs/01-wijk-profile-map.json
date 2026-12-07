@@ -84,7 +84,7 @@
   "idColumnGeojson": "statcode",
   "idColumnDataFile": "statcode",
   "dataFileName": "wijk_2025_data.parquet",
-  "geojsonFileName": "wijk_2025.geojson",
+  "geojsonFileName": "wijk_2025_pdok.geojson",
   "legendTitle": "Estimated share of residents (%)",
   "mapColorConfig": {
     "minValue": 0,
