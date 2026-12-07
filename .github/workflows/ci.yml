@@ -1,0 +1,41 @@
+name: CI
+
+# Runs on pull requests so a dependency bump cannot merge a broken toolchain,
+# and on main as a backstop. TypeScript 7 removed the JS compiler entry point
+# vue-tsc needs, and that landed via an auto-merged dependabot PR without
+# anything noticing, because the deploy workflow only runs build-only.
+on:
+  pull_request:
+  push:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'npm'
+
+      # ci, not install: fails on a lockfile that disagrees with package.json
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run type-check
+
+      # The deploy only builds after merge, so a broken build would reach main.
+      - name: Build
+        run: npm run build-only
